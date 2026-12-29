@@ -1,0 +1,26 @@
+{
+  "input": "raw_clues.csv",
+  "outputs": {
+    "clues": {
+      "table": "clues",
+      "primary_key": ["clue_id"],
+      "dedupe": true,
+      "auto_id": true,
+      "map": {
+        "ClueID": "clue_id",
+        "ClueTitle": "clue_title"
+      }
+    },
+    "character_clues": {
+      "table": "character_clues",
+      "primary_key": ["clue_id", "character_name"],
+      "dedupe": true,
+      "hash_key": true,
+      "split": { "character_name": "," },
+      "map": {
+        "ClueID": "clue_id",
+        "Characters": "character_name"
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "terminal.integrated.env.linux": {
+    "PATH": "${env:HOME}/Documents/GO_DEV/go1.27.5.linux-amd64/go/bin:${env:PATH}"
+  },
+  "go.goroot": "${env:HOME}/Documents/GO_DEV/go1.27.5.linux-amd64/go"
+}

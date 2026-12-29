@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jatabase Studio (qj)</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --sidebar: #131720;
+      --panel: #161b22;
+      --hover: #1f2630;
+      --active: #263345;
+      --border: #2a313c;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2ea043;
+      --accent-hover: #3fb950;
+      --blue: #58a6ff;
+      --warn: #d29922;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      grid-template-rows: 46px 1fr;
+      height: 100vh;
+    }
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    header .brand { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+    header .brand span { color: var(--muted); font-weight: 400; font-size: 12px; }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #21262d;
+      color: var(--muted);
+    }
+    .badge.ok { background: rgba(46,160,67,.18); color: #3fb950; }
+    .badge.warn { background: rgba(210,153,34,.18); color: #d29922; }
+
+    /* LEFT TREE SIDEBAR */
+    aside {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 10px 8px;
+      user-select: none;
+    }
+    .tree-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .tree-group summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tree-group summary::-webkit-details-marker { display: none; }
+    .tree-group summary:hover { background: var(--hover); }
+    .tree-group summary .caret { font-size: 10px; color: var(--muted); width: 12px; }
+    .tree-group[open] summary .caret { transform: rotate(90deg); display: inline-block; }
+    .tree-group .count {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .tree-items { padding: 2px 0 6px 18px; display: flex; flex-direction: column; gap: 1px; }
+    .tree-item {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      text-align: left;
+      padding: 5px 8px;
+      border-radius: 5px;
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .tree-item:hover { background: var(--hover); }
+    .tree-item.selected { background: var(--active); color: var(--blue); }
+    .tree-item .icon { font-size: 12px; opacity: 0.85; }
+    .tree-empty { font-size: 12px; color: var(--muted); padding: 4px 8px; font-style: italic; }
+
+    /* RIGHT WORKSPACE */
+    main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-bottom: none;
+      padding: 7px 14px;
+      border-radius: 6px 6px 0 0;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--text);
+      background: var(--bg);
+      border-color: var(--border);
+      margin-bottom: -1px;
+      padding-bottom: 8px;
+    }
+    .workspace {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+    input, select, textarea {
+      background: #0d1117;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+    textarea { width: 100%; min-height: 150px; resize: vertical; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: #21262d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.secondary:hover { border-color: var(--muted); }
+    pre {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      overflow: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      margin: 0;
+      max-height: 460px;
+    }
+    .grid-wrap {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: auto;
+      max-height: 520px;
+      background: #0d1117;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    th, td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+      max-width: 320px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--panel);
+      color: var(--blue);
+      font-weight: 600;
+    }
+    tr:hover td { background: var(--hover); }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .split-vertical { display: flex; flex-direction: column; gap: 12px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">Jatabase Studio <span>qj · JSON-native relational workbench</span></div>
+      <div id="vault-status" class="badge">Connecting…</div>
+    </header>
+
+    <!-- LEFT OBJECT EXPLORER TREE -->
+    <aside>
+      <div class="tree-header">
+        <span>Object Explorer</span>
+        <button class="secondary" style="padding:2px 6px; font-size:11px;" onclick="loadExplorer()">↻</button>
+      </div>
+
+      <details class="tree-group" open>
+        <summary><span class="caret">▸</span> Tables <span id="count-tables" class="count">0</span></summary>
+        <div id="tree-tables" class="tree-items"><span class="tree-empty">Loading…</span></div>
+      </details>
+
+      <details class="tree-group" open>
+        <summary><span class="caret">▸</span> Views <span id="count-views" class="count">0</span></summary>
+        <div id="tree-views" class="tree-items"><span class="tree-empty">None yet</span></div>
+      </details>
+
+      <details class="tree-group">
+        <summary><span class="caret">▸</span> Imports <span id="count-imports" class="count">0</span></summary>
+        <div id="tree-imports" class="tree-items"><span class="tree-empty">None yet</span></div>
+      </details>
+
+      <details class="tree-group">
+        <summary><span class="caret">▸</span> Schema <span class="count">1</span></summary>
+        <div class="tree-items">
+          <button class="tree-item" onclick="switchTab('analyze')"><span class="icon">📘</span>field_library.json</button>
+        </div>
+      </details>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <main>
+      <div class="toolbar">
+        <button class="tab-btn active" data-tab="browse">Browse Data</button>
+        <button class="tab-btn" data-tab="query">Query Editor</button>
+        <button class="tab-btn" data-tab="analyze">Analyze &amp; Mapper</button>
+        <button class="tab-btn" data-tab="mutate">Mutate &amp; Snapshots</button>
+      </div>
+
+      <div class="workspace">
+        <!-- TAB 1: BROWSE DATA (GRID + JSON TOGGLE) -->
+        <section id="tab-browse" class="tab-panel active">
+          <div class="row" style="justify-content: space-between;">
+            <div>
+              <strong id="browse-title" style="font-family:var(--mono); font-size:13px;">Select a table or view from the tree</strong>
+              <span id="browse-meta" class="muted" style="margin-left:8px;"></span>
+            </div>
+            <div class="row" style="margin-bottom:0;">
+              <button class="secondary" onclick="toggleBrowseMode()">Toggle Grid / JSON</button>
+              <button class="secondary" onclick="openSelectedInQuery()">Edit in Query</button>
+            </div>
+          </div>
+          <div id="browse-grid" class="grid-wrap">
+            <div style="padding:16px;" class="muted">Click any item under <strong>Tables</strong> or <strong>Views</strong> on the left.</div>
+          </div>
+          <pre id="browse-json" style="display:none;"></pre>
+        </section>
+
+        <!-- TAB 2: QUERY EDITOR -->
+        <section id="tab-query" class="tab-panel">
+          <div class="split-vertical">
+            <div>
+              <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+                <span class="muted">QuerySpec JSON (POST /api/query)</span>
+                <button class="primary" onclick="runQuery()">▶ Execute Query</button>
+              </div>
+              <textarea id="query-input">{
+  "from": "clues",
+  "limit": 25
+}</textarea>
+            </div>
+            <div>
+              <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+                <span id="query-meta" class="muted">Results</span>
+                <button class="secondary" onclick="toggleQueryMode()">Toggle Grid / JSON</button>
+              </div>
+              <div id="query-grid" class="grid-wrap" style="display:none;"></div>
+              <pre id="query-output">Run a query to inspect results.</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: ANALYZE & MAPPER -->
+        <section id="tab-analyze" class="tab-panel">
+          <div class="row">
+            <input id="analyze-path" type="text" placeholder="e.g. imports/raw_clues.csv" style="flex:1;" />
+            <button class="primary" onclick="runAnalyze()">Run Analyze</button>
+          </div>
+          <pre id="analyze-output">Profile results (paths, types, nulls, candidate keys) will appear here.</pre>
+        </section>
+
+        <!-- TAB 4: MUTATE & SNAPSHOTS -->
+        <section id="tab-mutate" class="tab-panel">
+          <div class="split-vertical">
+            <div>
+              <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+                <span class="muted">MutationSpec JSON (POST /api/mutate)</span>
+                <div class="row" style="margin-bottom:0;">
+                  <button class="primary" onclick="runMutate(true)">Dry-Run Preview</button>
+                  <button class="secondary" onclick="runMutate(false)">Commit Mutation</button>
+                </div>
+              </div>
+              <textarea id="mutate-input">{
+  "op": "update",
+  "table": "tables/clues.json",
+  "where": { "clue_id": "101" },
+  "set": { "verified": true },
+  "dry_run": true
+}</textarea>
+            </div>
+            <pre id="mutate-output">Always run a dry-run preview before committing.</pre>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let currentBrowseData = [];
+    let currentQueryData = [];
+    let browseMode = 'grid';
+    let queryMode = 'json';
+    let selectedTable = '';
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function renderGrid(container, rows) {
+      if (!Array.isArray(rows) || rows.length === 0) {
+        container.innerHTML = '<div style="padding:14px;" class="muted">0 rows returned.</div>';
+        return;
+      }
+      const cols = Array.from(new Set(rows.flatMap(r => Object.keys(r || {}))));
+      let html = '<table><thead><tr>' + cols.map(c => `<th>${escapeHtml(c)}</th>`).join('') + '</tr></thead><tbody>';
+      for (const r of rows) {
+        html += '<tr>' + cols.map(c => {
+          const v = r ? r[c] : undefined;
+          const text = (v !== null && typeof v === 'object') ? JSON.stringify(v) : (v ?? '');
+          return `<td title="${escapeHtml(String(text))}">${escapeHtml(String(text))}</td>`;
+        }).join('') + '</tr>';
+      }
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function loadExplorer() {
+      const statusEl = document.getElementById('vault-status');
+      const tablesEl = document.getElementById('tree-tables');
+      try {
+        const res = await fetch('/api/tables');
+        if (!res.ok) throw new Error(await res.text());
+        //const tables = await res.json();
+        const payload = await res.json();
+        const tables = Array.isArray(payload) ? payload : (payload.tables || []);
+        statusEl.textContent = `Connected · ${tables.length} table(s)`;
+        statusEl.className = 'badge ok';
+        document.getElementById('count-tables').textContent = tables.length;
+
+        if (!tables.length) {
+          tablesEl.innerHTML = '<span class="tree-empty">No tables</span>';
+        } else {
+          tablesEl.innerHTML = tables.map(t => {
+            const label = t.replace(/^tables\//, '');
+            const icon = label.endsWith('.jsonl') ? '📜' : '⊞';
+            return `<button class="tree-item" data-table="${escapeHtml(t)}" onclick="selectTable('${escapeHtml(t)}', this)"><span class="icon">${icon}</span>${escapeHtml(label)}</button>`;
+          }).join('');
+        }
+      } catch (err) {
+        statusEl.textContent = 'Offline';
+        statusEl.className = 'badge warn';
+        tablesEl.innerHTML = `<span class="tree-empty">Failed to load</span>`;
+      }
+
+      // Optional: populate Views if /api/views exists later
+      try {
+        const vr = await fetch('/api/views');
+        if (vr.ok) {
+          const vPayload = await vr.json();
+          const views = Array.isArray(vPayload) ? vPayload : (vPayload.views || []);
+          document.getElementById('count-views').textContent = views.length;
+          if (views.length) {
+            document.getElementById('tree-views').innerHTML = views.map(v => {
+              const label = v.replace(/^views\//, '');
+              return `<button class="tree-item" onclick="selectTable('${escapeHtml(v)}', this)"><span class="icon">◈</span>${escapeHtml(label)}</button>`;
+            }).join('');
+          }
+        }
+      } catch (_) {}
+    }
+
+    async function selectTable(name, btnEl) {
+      selectedTable = name;
+      document.querySelectorAll('.tree-item').forEach(el => el.classList.remove('selected'));
+      if (btnEl) btnEl.classList.add('selected');
+      switchTab('browse');
+      document.getElementById('browse-title').textContent = name;
+      document.getElementById('browse-meta').textContent = 'Loading…';
+
+      try {
+        const res = await fetch('/api/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from: name, limit: 100 })
+        });
+        const data = await res.json();
+        currentBrowseData = Array.isArray(data) ? data : [];
+        document.getElementById('browse-meta').textContent = Array.isArray(data) ? `${data.length} row(s)` : 'error';
+        renderGrid(document.getElementById('browse-grid'), currentBrowseData);
+        document.getElementById('browse-json').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('browse-json').textContent = err.message;
+      }
+    }
+
+    function toggleBrowseMode() {
+      browseMode = browseMode === 'grid' ? 'json' : 'grid';
+      document.getElementById('browse-grid').style.display = browseMode === 'grid' ? 'block' : 'none';
+      document.getElementById('browse-json').style.display = browseMode === 'json' ? 'block' : 'none';
+    }
+
+    function openSelectedInQuery() {
+      if (selectedTable) {
+        document.getElementById('query-input').value = JSON.stringify({ from: selectedTable, limit: 25 }, null, 2);
+      }
+      switchTab('query');
+    }
+
+    // Extract the highlighted text, or the top-level { ... } block containing the cursor.
+    function getActiveQueryText(textarea) {
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      if (start !== end) {
+        return textarea.value.slice(start, end).trim();
+      }
+
+      const text = textarea.value;
+      // Walk backward to find the nearest top-level '{'
+      let depth = 0;
+      let blockStart = -1;
+      for (let i = start; i >= 0; i--) {
+        if (text[i] === '}' && i !== start) depth++;
+        if (text[i] === '{') {
+          if (depth === 0) {
+            blockStart = i;
+            break;
+          }
+          depth--;
+        }
+      }
+      if (blockStart === -1) return text.trim();
+
+      // Walk forward from blockStart to find the matching '}'
+      depth = 0;
+      for (let i = blockStart; i < text.length; i++) {
+        if (text[i] === '{') depth++;
+        if (text[i] === '}') {
+          depth--;
+          if (depth === 0) {
+            return text.slice(blockStart, i + 1).trim();
+          }
+        }
+      }
+      return text.trim();
+    }
+
+    async function runQuery() {
+      const textarea = document.getElementById('query-input');
+      const out = document.getElementById('query-output');
+      const grid = document.getElementById('query-grid');
+      const raw = getActiveQueryText(textarea);
+      // Auto-quote unquoted JS-style object keys before strict JSON.parse
+      
+      const normalized = raw.replace(/([{,]\s*)([a-zA-Z_$][a-zA-Z0-9_$]*)\s*:/g, '$1"$2":');
+      const spec = JSON.parse(normalized);
+      
+      try {
+        const spec = JSON.parse(raw);
+        const res = await fetch('/api/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(spec)
+        });
+        const data = await res.json();
+        currentQueryData = Array.isArray(data) ? data : [];
+        document.getElementById('query-meta').textContent =
+          Array.isArray(data) ? `Returned ${data.length} row(s)` : 'Error';
+        out.textContent = JSON.stringify(data, null, 2);
+        renderGrid(grid, currentQueryData);
+      } catch (err) {
+        out.textContent = JSON.stringify({ error: err.message, parsed: raw }, null, 2);
+      }
+    }
+
+    // Bind Ctrl+Enter inside the Query Editor
+    document.getElementById('query-input').addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        runQuery();
+      }
+    });
+
+    function toggleQueryMode() {
+      queryMode = queryMode === 'json' ? 'grid' : 'json';
+      document.getElementById('query-output').style.display = queryMode === 'json' ? 'block' : 'none';
+      document.getElementById('query-grid').style.display = queryMode === 'grid' ? 'block' : 'none';
+    }
+
+    async function runAnalyze() {
+      const out = document.getElementById('analyze-output');
+      const file = document.getElementById('analyze-path').value.trim();
+      if (!file) { out.textContent = 'Enter a file path inside the vault.'; return; }
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file })
+      });
+      out.textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    async function runMutate(dryRun) {
+      const out = document.getElementById('mutate-output');
+      const spec = JSON.parse(document.getElementById('mutate-input').value);
+      spec.dry_run = dryRun;
+      const res = await fetch('/api/mutate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(spec)
+      });
+      out.textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    loadExplorer();
+  </script>
+</body>
+</html>

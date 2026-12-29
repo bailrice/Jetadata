@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Jatabase (qj.wasm) — Zero-Server Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 24px auto; padding: 0 16px; background: #0f1115; color: #e6edf3; }
+    textarea { width: 100%; height: 100px; background: #0d1117; color: #c9d1d9; border: 1px solid #30363d; border-radius: 6px; padding: 10px; font-family: monospace; }
+    button { background: #238636; color: #fff; border: none; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-weight: 600; margin-top: 8px; }
+    pre { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 12px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>Jatabase (<code>qj.wasm</code>)</h1>
+  <p>Running 100% in your browser — zero backend server.</p>
+
+  <textarea id="tables">{
+  "clues": [
+    { "clue_id": "101", "clue_title": "Broken Watch" },
+    { "clue_id": "102", "clue_title": "Muddy Boot" }
+  ]
+}</textarea>
+  <textarea id="spec">{ "from": "clues" }</textarea>
+  <button onclick="run()">Run in WASM</button>
+  <pre id="out">Loading qj.wasm...</pre>
+
+  <script src="wasm_exec.js"></script>
+  <script>
+    const go = new Go();
+    WebAssembly.instantiateStreaming(fetch("qj.wasm"), go.importObject).then((result) => {
+      go.run(result.instance);
+      document.getElementById("out").textContent = "Ready (" + window.qjVersion + ")";
+    });
+
+    function run() {
+      const res = window.qjQuery(
+        document.getElementById("tables").value,
+        document.getElementById("spec").value
+      );
+      document.getElementById("out").textContent =
+        typeof res === "string" ? JSON.stringify(JSON.parse(res), null, 2) : JSON.stringify(res, null, 2);
+    }
+  </script>
+</body>
+</html>
